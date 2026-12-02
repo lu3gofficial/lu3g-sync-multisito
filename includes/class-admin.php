@@ -217,8 +217,8 @@ final class LU3G_SM_Admin {
 		$mode = LU3G_SM_Plugin::mode();
 		$tab  = sanitize_key( wp_unslash( $_GET['tab'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$tabs = 'padre' === $mode
-			? array( 'collegamenti' => 'Collegamenti', 'negozi' => 'Negozi', 'guida' => 'Guida' )
-			: array( 'stato' => 'Stato', 'guida' => 'Guida' );
+			? array( 'collegamenti' => 'Collegamenti', 'negozi' => 'Negozi', 'registro' => 'Registro modifiche', 'guida' => 'Guida' )
+			: array( 'stato' => 'Stato', 'registro' => 'Registro modifiche', 'guida' => 'Guida' );
 		if ( ! isset( $tabs[ $tab ] ) ) {
 			$tab = (string) array_key_first( $tabs );
 		}
@@ -438,7 +438,59 @@ final class LU3G_SM_Admin {
 				<li>CPT accettato: <code><?php echo esc_html( $cpt ); ?></code> <?php echo post_type_exists( $cpt ) ? '✓' : '<b style="color:var(--l-red)">non esiste su questo sito</b>'; ?></li>
 				<li>JetEngine: <?php echo LU3G_SM_Plugin::jetengine_attivo() ? '✓ attivo' : '<b style="color:var(--l-red)">non attivo</b>'; ?></li>
 			</ul>
-			<p class="lu3g-help">Versione 0.1.0: il sito risponde solo alle prove di collegamento. Non riceve ancora schede.</p>
+			<p class="lu3g-help">Il sito risponde alle prove di collegamento e segna le modifiche alle schede nel Registro. Non riceve ancora schede dal padre.</p>
+		</section>
+		<?php
+	}
+
+	private static function tab_registro(): void {
+		$cerca  = sanitize_text_field( wp_unslash( $_GET['cerca'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$pagina = max( 1, absint( $_GET['pag'] ?? 1 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$per    = 50;
+		$r      = LU3G_SM_Registro::righe( $cerca, $pagina, $per );
+		$pagine = max( 1, (int) ceil( $r['totale'] / $per ) );
+		$corto  = function ( string $v ): string {
+			$v = trim( wp_strip_all_tags( $v ) );
+			return '' === $v ? '—' : ( mb_strlen( $v ) > 120 ? mb_substr( $v, 0, 120 ) . '…' : $v );
+		};
+		?>
+		<section class="lu3g-card lu3g-card--flush">
+			<div class="lu3g-card__head"><div><h3>Registro modifiche</h3><p>Ogni cambio ai campi delle schede <code><?php echo esc_html( LU3G_SM_Registro::cpt() ); ?></code> fatto su questo sito: chi, quando, prima e dopo. Si tengono le ultime <?php echo (int) LU3G_SM_Registro::MAX_RIGHE; ?> modifiche.</p></div>
+				<form method="get" style="display:flex;gap:8px">
+					<input type="hidden" name="page" value="<?php echo esc_attr( self::SLUG ); ?>"><input type="hidden" name="tab" value="registro">
+					<input type="search" name="cerca" value="<?php echo esc_attr( $cerca ); ?>" placeholder="Cerca cucina, utente, prezzo…">
+					<button class="lu3g-btn">Cerca</button>
+				</form>
+			</div>
+			<?php if ( ! $r['righe'] ) : ?>
+				<p style="padding:0 24px 20px" class="lu3g-help"><?php echo $cerca ? 'Nessuna modifica trovata.' : 'Ancora nessuna modifica registrata: il registro parte dall\'installazione della versione 0.2.0.'; ?></p>
+			<?php else : ?>
+			<div class="lu3g-table-wrap"><table class="lu3g-table">
+				<thead><tr><th>Quando</th><th>Utente</th><th>Scheda</th><th>Campo</th><th>Prima</th><th>Dopo</th></tr></thead>
+				<tbody>
+				<?php foreach ( $r['righe'] as $x ) : ?>
+					<tr>
+						<td style="white-space:nowrap"><?php echo esc_html( mysql2date( 'j/n/Y H:i', $x['quando'] ) ); ?></td>
+						<td><?php echo esc_html( $x['utente'] ?: '—' ); ?><?php echo 'manuale' !== $x['origine'] ? ' <span class="lu3g-help">(' . esc_html( $x['origine'] ) . ')</span>' : ''; ?></td>
+						<td><?php
+						$link = get_edit_post_link( (int) $x['post_id'] );
+						echo $link ? '<a href="' . esc_url( $link ) . '">' . esc_html( $x['titolo'] ) . '</a>' : esc_html( $x['titolo'] );
+						?> <span class="lu3g-help">#<?php echo (int) $x['post_id']; ?></span></td>
+						<td><?php echo esc_html( LU3G_SM_Registro::etichetta( $x['campo'] ) ); ?></td>
+						<td style="color:var(--l-muted)"><?php echo esc_html( $corto( LU3G_SM_Registro::leggibile( $x['campo'], (string) $x['prima'] ) ) ); ?></td>
+						<td><b><?php echo esc_html( $corto( LU3G_SM_Registro::leggibile( $x['campo'], (string) $x['dopo'] ) ) ); ?></b></td>
+					</tr>
+				<?php endforeach; ?>
+				</tbody>
+			</table></div>
+			<?php if ( $pagine > 1 ) : ?>
+				<p style="padding:14px 24px;display:flex;gap:8px;align-items:center">
+					<?php if ( $pagina > 1 ) : ?><a class="lu3g-btn" href="<?php echo esc_url( self::url( array( 'tab' => 'registro', 'cerca' => $cerca, 'pag' => $pagina - 1 ) ) ); ?>">← Più recenti</a><?php endif; ?>
+					<span class="lu3g-help">Pagina <?php echo (int) $pagina; ?> di <?php echo (int) $pagine; ?> · <?php echo (int) $r['totale']; ?> modifiche</span>
+					<?php if ( $pagina < $pagine ) : ?><a class="lu3g-btn" href="<?php echo esc_url( self::url( array( 'tab' => 'registro', 'cerca' => $cerca, 'pag' => $pagina + 1 ) ) ); ?>">Meno recenti →</a><?php endif; ?>
+				</p>
+			<?php endif; ?>
+			<?php endif; ?>
 		</section>
 		<?php
 	}

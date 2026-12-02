@@ -416,3 +416,9 @@
 .lu3g-site__result.has-used { color: #9a5b00; }
 .lu3g-sites__total { margin: 0 0 14px; padding: 12px 16px; border-radius: 12px; background: #f4f4f5; font-weight: 600; font-size: 13.5px; }
 .lu3g-sites__total.has-used { background: #fff7e6; color: #7a4a00; }
+
+/* Registro e testate delle card: su schermi stretti vanno a capo */
+.lu3g-card__head { flex-wrap: wrap; }
+.lu3g-card__head form { flex-wrap: wrap; }
+.lu3g-card__head input[type=search] { min-width: 0; max-width: 100%; }
+.lu3g-tabs { max-width: 100%; flex-wrap: wrap; border-radius: 18px; }

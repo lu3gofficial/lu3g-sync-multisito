@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- **Registro modifiche**: nuova scheda nel pannello, su ogni sito (padre e sottositi). Segna da sola ogni cambio ai campi delle schede del CPT (prezzi, venduta, descrizione, misure, trasporto, galleria, immagine in evidenza), al titolo e allo stato: data, utente, scheda, campo, prima → dopo. Ricerca per cucina, utente o valore, 50 righe per pagina, si tengono le ultime 5000 modifiche.
+- Ogni sito ha la sua tabella (`{prefisso}lu3g_sm_registro`), creata da sola alla prima visita, anche sui sottositi di un multisite attivato in rete. Si cancella alla disinstallazione.
+- Pannello: schede e testate delle card vanno a capo sugli schermi stretti.
+
 ## 0.1.0
 
 Prima versione: solo lettura, non modifica nessun contenuto.

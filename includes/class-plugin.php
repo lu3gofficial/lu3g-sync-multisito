@@ -26,6 +26,9 @@ final class LU3G_SM_Plugin {
 	public static function boot(): void {
 		load_plugin_textdomain( 'lu3g-sync-multisito', false, dirname( plugin_basename( LU3G_SM_FILE ) ) . '/languages' );
 
+		// Il registro delle modifiche vale in entrambe le modalità: ogni sito segna le modifiche alle sue schede.
+		LU3G_SM_Registro::init();
+
 		// Il ricevente si registra sempre: l'endpoint risponde solo a chi entra con una password applicazione valida.
 		if ( 'ricevente' === self::mode() ) {
 			LU3G_SM_Ricevente::init();
